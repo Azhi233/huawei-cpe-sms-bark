@@ -1,0 +1,30 @@
+{
+  "name": "huawei-cpe-sms-bark",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Huawei 5G CPE 5s (H153-381) SMS to iPhone Bark local relay without AI models.",
+  "license": "MIT",
+  "author": "Azhi233 <moses233@qq.com>",
+  "keywords": [
+    "huawei",
+    "5g-cpe",
+    "h153-381",
+    "sms",
+    "bark",
+    "iphone",
+    "playwright",
+    "nodejs"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Azhi233/huawei-cpe-sms-bark.git"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "syntax": "bash -n run.sh && for f in bin/*.mjs src/*.mjs test/*.test.mjs; do node --check \"$f\" || exit 1; done",
+    "test": "node --test --test-reporter=spec test/*.test.mjs",
+    "doctor": "bash run.sh doctor"
+  }
+}

@@ -1,0 +1,55 @@
+# systemd 用户服务模板（可安装到 ~/.config/systemd/user/cpe-sms.service）
+#
+# 注意：使用本模板需在权限 600 的密码文件（~/.config/cpe-sms/router-password）中保存管理密码。
+# 安装步骤：
+#   1. 将本文件复制到 ~/.config/systemd/user/cpe-sms.service（权限 600）
+#   2. 修改 WorkingDirectory 及 Node、Playwright、Chrome 的绝对路径。项目内安装时
+#      用仓库下 node_modules/.bin/playwright 的绝对路径，不依赖交互式 shell 的 PATH。
+#   3. 先用 bash run.sh setup 配置本用户的路由器和 Bark，再按 README 创建 router-password。
+#   4. 先停止手动监听，再运行 systemctl --user daemon-reload && systemctl --user enable --now cpe-sms.service
+#
+# 警告：路由器管理页为 HTTP 协议，仅可在可信家庭网络中使用；切网前务必停止服务。
+
+[Unit]
+Description=Huawei 5G CPE SMS to iPhone Bark Relay
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=1800
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory=%h/huawei-cpe-sms-bark
+Environment=HOME=%h
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+Environment=CPE_STATE_DIR=%h/.local/state/cpe-sms
+# 默认读取本用户 ~/.config/cpe-sms/ 下的配置和密钥；仅在手动指定其他路径时取消注释。
+# Environment=CPE_BARK_KEY_FILE=%h/.config/cpe-sms/bark.key
+# Environment=CPE_ROUTER_ORIGIN=http://192.168.8.1
+# HTTP 无身份验证，默认不登录。仅在固定、可信且隔离的网络才考虑取消下一行注释。
+# Environment=CPE_ALLOW_HTTP_ROUTER=1
+# 自建 Bark 可在 setup 时确认；若用环境变量覆盖，须同时指定 CPE_BARK_ENDPOINT 和 CPE_TRUST_CUSTOM_BARK=1。
+# 请将下面路径替换为本机 command -v node / playwright / google-chrome 的实际输出
+Environment="CPE_NODE_BIN=/path/to/node"
+Environment="CPE_PLAYWRIGHT_BIN=/path/to/playwright"
+Environment="CPE_CHROME_BIN=/usr/bin/google-chrome"
+Environment=CPE_POLL_STRATEGY=auto
+UMask=0077
+NoNewPrivileges=yes
+LimitCORE=0
+StandardInput=null
+StandardOutput=journal
+StandardError=journal
+# 使用 LoadCredential 仅向进程提供只读凭据，不写入命令行参数或环境变量；
+# 若当前非特权 systemd --user 不支持 LoadCredential，可改用 Environment=CPE_PASSWORD_FILE=%h/.config/cpe-sms/router-password
+LoadCredential=router_password:%h/.config/cpe-sms/router-password
+# 默认显示普通短信正文及尾号，疑似验证码仅提醒。可选 --private 仅提醒或 --allow-sensitive 转发验证码。
+ExecStart=/usr/bin/bash ./run.sh service
+Restart=on-failure
+RestartSec=60
+RestartPreventExitStatus=78
+TimeoutStopSec=15
+KillMode=mixed
+
+[Install]
+WantedBy=default.target
